@@ -93,10 +93,7 @@ def validate(profile, task):
     return rules
 
 
-def render(profile, task=None, natural_language="zh", terra_root=None):
-    if task is not None and "terra_source" in task:
-        from terra_handoff import bind_source
-        task = bind_source(task, terra_root or Path(__file__).resolve().parent.parent)
+def render(profile, task=None, natural_language="zh"):
     rules = validate(profile, task)
     if task is not None:
         rules = [r for r in rules if r["when"] is None or task["flags"][r["when"]]]
@@ -153,12 +150,11 @@ def main():
     parser.add_argument("profile")
     parser.add_argument("task", nargs="?", help="省略时输出可复用母版")
     parser.add_argument("--natural-language", choices=LANGUAGES, default="zh")
-    parser.add_argument("--terra-root", type=Path, help="Terra 仓库根目录；默认使用本系统目录的上级")
     args = parser.parse_args()
     try:
         profile = read_json(args.profile)
         task = read_json(args.task) if args.task else None
-        output = markdown(render(profile, task, args.natural_language, args.terra_root))
+        output = markdown(render(profile, task, args.natural_language))
     except (KeyError, ValueError, OSError, TypeError, AttributeError) as error:
         parser.exit(2, f"输入校验失败：{error}\n")
     if hasattr(sys.stdout, "reconfigure"):
